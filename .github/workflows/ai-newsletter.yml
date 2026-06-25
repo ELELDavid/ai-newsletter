@@ -1,0 +1,50 @@
+name: 🤖 AI 知识邮件推送
+
+on:
+  schedule:
+    # 每小时第 7 分钟触发（东八区时间 UTC+8）
+    # 在 Python 中判断东八区小时数，决定发送什么
+    - cron: "7 * * * *"
+  # 允许手动触发
+  workflow_dispatch:
+    inputs:
+      type:
+        description: "发送类型"
+        required: true
+        default: "auto"
+        type: choice
+        options:
+          - auto       # 自动判断（按东八区时间）
+          - tip        # AI 小知识
+          - article    # AI 深度文章
+          - both       # 两种都发
+
+jobs:
+  send:
+    name: "AI 知识邮件推送"
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    steps:
+      - name: 检出代码
+        uses: actions/checkout@v4
+
+      - name: 安装 Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: 安装依赖
+        run: pip install -r requirements.txt
+
+      - name: 根据东八区时间发送邮件
+        env:
+          SMTP_HOST: ${{ secrets.SMTP_HOST }}
+          SMTP_PORT: ${{ secrets.SMTP_PORT }}
+          SMTP_USER: ${{ secrets.SMTP_USER }}
+          SMTP_PASSWORD: ${{ secrets.SMTP_PASSWORD }}
+          TO_EMAILS: ${{ secrets.TO_EMAILS }}
+          DEEPL_API_KEY: ${{ secrets.DEEPL_API_KEY }}
+          OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+          WORKFLOW_TYPE: ${{ github.event.inputs.type || 'auto' }}
+        run: python scripts/scheduler.py
